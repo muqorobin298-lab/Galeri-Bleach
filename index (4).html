@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Galeri Bleach | Robin</title>
+  <meta name="description" content="Galeri karakter Bleach: cari, filter, dan lihat detail Zanpakuto tiap karakter.">
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    html { overflow-x: hidden; background: #3b1d5e; }
+    :root { --accent: #ff6a00; --spark: #ffcf8a; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', Arial, sans-serif; min-height: 100vh;
+      background: #c2410c;
+      background: linear-gradient(to top,#ff7b3d,#c2410c 40%,#3b1d5e 100%) fixed;
+      color: #f5f5f5; overflow-x: hidden;
+    }
+    button, input, select { font-family: inherit; color: inherit; }
+
+    /* ===== LATAR ANIME ===== */
+    #scene { position: fixed; top: 0; left: 0; right: 0; bottom: 0; width: 100%; height: 100%; z-index: 0; overflow: hidden; }
+    .layer { position: absolute; top: 0; left: 0; right: 0; bottom: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1.2s ease; }
+    .layer.aktif { opacity: 1; }
+    .kanji { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 45vw; font-weight: 900; color: #fff; opacity: 0.06; white-space: nowrap; }
+    .orb { position: absolute; top: 9%; right: 10%; width: 22vw; height: 22vw; max-width: 260px; max-height: 260px; min-width: 120px; min-height: 120px; border-radius: 50%; }
+    .city { position: absolute; bottom: 0; left: 0; width: 100%; height: 36vh; }
+    #sparks { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+    .spark { position: absolute; bottom: -10px; border-radius: 50%; background: var(--spark); box-shadow: 0 0 8px var(--spark); opacity: 0; animation: naik linear infinite; }
+    @keyframes naik {
+      0%   { transform: translateY(0) translateX(0); opacity: 0; }
+      10%  { opacity: 0.9; }
+      100% { transform: translateY(-105vh) translateX(40px); opacity: 0; }
+    }
+
+    /* ===== HALAMAN ===== */
+    .wrap { position: relative; z-index: 1; max-width: 1040px; margin: 0 auto; padding: 30px 18px 24px; }
+    .btn {
+      font-family: 'Anton', Impact, sans-serif; font-size: 16px; letter-spacing: 2px; text-transform: uppercase; text-decoration: none;
+      cursor: pointer; border: 3px solid #f5f5f5; background: rgba(0,0,0,0.4); color: #f5f5f5; padding: 10px 18px; display: inline-block;
+      transition: background 0.2s, color 0.2s, border-color 1s; text-align: center;
+    }
+    .btn:hover { background: #f5f5f5; color: #000; }
+    .btn.main { background: var(--accent); border-color: var(--accent); color: #000; }
+    .btn.main:hover { background: #fff; border-color: #fff; }
+    .kembali { margin-bottom: 14px; font-size: 15px; padding: 8px 16px; }
+    .lokasi { font-family: 'Anton', Impact, sans-serif; letter-spacing: 3px; font-size: 14px; color: var(--accent); text-transform: uppercase; transition: color 1s; min-height: 20px; }
+    h1 {
+      font-family: 'Anton', Impact, sans-serif; font-size: clamp(46px, 10vw, 100px); line-height: 0.95;
+      text-transform: uppercase; letter-spacing: 2px; text-shadow: 0 4px 20px rgba(0,0,0,0.6); margin: 4px 0 10px;
+    }
+    h1 span { color: var(--accent); transition: color 1s; }
+    .bio { max-width: 600px; line-height: 1.7; margin-bottom: 18px; text-shadow: 0 2px 8px rgba(0,0,0,0.8); }
+
+    .utama { display: grid; grid-template-columns: 1.7fr 1fr; gap: 14px; align-items: start; }
+    .kartu { background: rgba(8,8,18,0.86); border-top: 5px solid var(--accent); padding: 16px; transition: border-color 1s; }
+    footer { position: relative; z-index: 1; text-align: center; padding: 10px 0 30px; font-size: 12px; letter-spacing: 2px; opacity: 0.7; }
+    .alat { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+    .alat input[type=search] { flex: 1; min-width: 200px; padding: 11px 13px; font-size: 15px; background: rgba(8,8,18,0.86); border: 2px solid rgba(255,255,255,0.3); outline: none; }
+    .alat input[type=search]:focus { border-color: var(--accent); }
+    .alat input::placeholder { color: rgba(255,255,255,0.5); }
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+    .chip { padding: 7px 14px; font-size: 14px; }
+    .chip.on { background: var(--accent); border-color: var(--accent); color: #000; }
+    .hitung { font-size: 13px; opacity: 0.8; margin-bottom: 12px; letter-spacing: 1px; }
+    .galeri { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+    .kar {
+      position: relative; cursor: pointer; background: rgba(8,8,18,0.86); border-top: 5px solid var(--w);
+      padding: 14px; display: flex; flex-direction: column; gap: 5px; transition: transform 0.15s, background 0.15s; outline: none;
+    }
+    .kar:hover, .kar:focus-visible { transform: translateY(-4px); background: rgba(22,22,40,0.94); }
+    .kar:focus-visible { box-shadow: 0 0 0 3px var(--w); }
+    .ava { width: 62px; height: 62px; border-radius: 50%; border: 3px solid var(--w); display: grid; place-items: center; font-size: 30px; font-weight: 900; background: rgba(255,255,255,0.07); margin-bottom: 4px; overflow: hidden; }
+    .ava img, .foto img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+    .foto { width: 120px; height: 120px; border-radius: 50%; border: 4px solid var(--w); overflow: hidden; margin-bottom: 12px; box-shadow: 0 0 24px var(--w); display: none; }
+    .foto.ada { display: block; }
+    .kar .nm { font-family: 'Anton', Impact, sans-serif; font-size: 20px; letter-spacing: 1px; line-height: 1.15; text-transform: uppercase; }
+    .kar .jp { font-size: 12px; opacity: 0.6; letter-spacing: 1px; }
+    .kar .jb { font-size: 13px; color: var(--w); }
+    .kar .zn { font-size: 12px; opacity: 0.8; }
+    .bintang { position: absolute; top: 8px; right: 8px; background: none; border: none; cursor: pointer; font-size: 22px; line-height: 1; color: #fff; opacity: 0.45; padding: 4px; }
+    .bintang:hover { opacity: 1; }
+    .bintang.on { color: #ffd400; opacity: 1; }
+    .kosong { grid-column: 1 / -1; padding: 30px 10px; text-align: center; opacity: 0.8; }
+
+    .modal { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 5; background: rgba(0,0,0,0.72); display: none; align-items: center; justify-content: center; padding: 14px; }
+    .modal.buka { display: flex; }
+    .box { position: relative; width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto; background: rgba(10,10,22,0.97); border-top: 6px solid var(--w); padding: 22px 20px 18px; }
+    .box .besar { position: absolute; right: 10px; top: -6px; font-size: 130px; font-weight: 900; color: #fff; opacity: 0.06; pointer-events: none; line-height: 1.1; }
+    .box h2 { font-family: 'Anton', Impact, sans-serif; font-size: clamp(30px, 7vw, 42px); letter-spacing: 2px; text-transform: uppercase; line-height: 1.05; }
+    .box .jp { opacity: 0.65; letter-spacing: 2px; margin: 4px 0 10px; }
+    .box .jb { color: var(--w); font-weight: 600; margin-bottom: 12px; }
+    .info { display: grid; grid-template-columns: 110px 1fr; gap: 6px 12px; font-size: 14px; line-height: 1.5; margin-bottom: 12px; }
+    .info b { font-family: 'Anton', Impact, sans-serif; letter-spacing: 1px; font-weight: 400; font-size: 13px; opacity: 0.75; text-transform: uppercase; padding-top: 2px; }
+    .box .desk { line-height: 1.7; margin-bottom: 16px; }
+    .aksi { display: flex; gap: 8px; flex-wrap: wrap; }
+    .aksi .btn { padding: 8px 14px; font-size: 14px; }
+    .aksi .btn.fav.on { background: #ffd400; border-color: #ffd400; color: #000; }
+    .tutup { position: absolute; right: 8px; top: 8px; z-index: 1; padding: 4px 11px; font-size: 18px; }
+
+    @media (max-width: 560px) {
+      .wrap { padding: 22px 12px 20px; }
+      .galeri { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .kar { padding: 10px; }
+      .kar .nm { font-size: 17px; }
+      .info { grid-template-columns: 1fr; gap: 0 0; }
+      .info b { margin-top: 6px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .spark { animation: none; } .kar { transition: none; } }
+  </style>
+</head>
+<body>
+  <div id="scene"></div>
+  <div id="sparks"></div>
+
+  <main class="wrap">
+    <!-- Ganti alamat di bawah kalau portofolio kamu ada di link lain -->
+    <a class="btn kembali" href="https://muqorobin298-lab.github.io/Robin_Dev/">← Menu Awal</a>
+    <p class="lokasi" id="lokasi"></p>
+    <h1>Galeri <span>Bleach</span></h1>
+    <p class="bio">Kumpulan karakter Bleach beserta Zanpakuto dan kemampuannya. Cari nama, pilih golongan, lalu klik kartu untuk lihat detailnya.</p>
+
+    <div class="alat">
+      <input type="search" id="cari" placeholder="Cari nama, Zanpakuto, atau divisi..." aria-label="Cari karakter" autocomplete="off">
+      <button class="btn main" id="bAcak" type="button">🎲 Acak</button>
+    </div>
+    <div class="chips" id="chips"></div>
+    <p class="hitung" id="hitung"></p>
+    <section class="galeri" id="galeri" aria-label="Daftar karakter"></section>
+  </main>
+
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mNama">
+    <div class="box" id="box">
+      <div class="besar" id="mBesar"></div>
+      <button class="btn tutup" id="bTutup" type="button" aria-label="Tutup">✕</button>
+      <div class="foto" id="mFoto"></div>
+      <h2 id="mNama"></h2>
+      <p class="jp" id="mJp"></p>
+      <p class="jb" id="mJb"></p>
+      <div class="info" id="mInfo"></div>
+      <p class="desk" id="mDesk"></p>
+      <div class="aksi">
+        <button class="btn" id="bPrev" type="button">◀ Sebelumnya</button>
+        <button class="btn" id="bNext" type="button">Berikutnya ▶</button>
+        <button class="btn fav" id="bFav" type="button">☆ Favorit</button>
+      </div>
+    </div>
+  </div>
+
+  <footer>© ROBIN · DIBUAT DENGAN SEMANGAT SOUL REAPER</footer>
+
+  <script>
+    // ===== TEMA LATAR (sama seperti portofolio) =====
+    const tema = {
+      senja:  { nama: "Senja Karakura", kanji: "代行", g: "linear-gradient(to top,#ff7b3d,#c2410c 40%,#3b1d5e 100%)", orb: "radial-gradient(circle,#fff3c4 0%,#ffd27a 60%,#ff9a3c 100%)", glow: "#ffb347", city: "#1a0a12", accent: "#ff6a00", spark: "#ffcf8a" },
+      malam:  { nama: "Malam Bersalju", kanji: "月", g: "linear-gradient(to top,#2a4a7a,#10234a 50%,#030818 100%)", orb: "radial-gradient(circle,#ffffff 0%,#dbeafe 70%,#a5c8ff 100%)", glow: "#bcd8ff", city: "#050b1a", accent: "#4da6ff", spark: "#d6e8ff" },
+      sakura: { nama: "Hujan Sakura", kanji: "桜", g: "linear-gradient(to top,#ff9ec4,#a8326b 45%,#2a0b2e 100%)", orb: "radial-gradient(circle,#fff0f6 0%,#ffc2da 70%,#ff8fba 100%)", glow: "#ffb3d1", city: "#1f0720", accent: "#ff5c9e", spark: "#ffd0e3" },
+      es:     { nama: "Istana Es", kanji: "氷", g: "linear-gradient(to top,#b8ecff,#2a8fc7 45%,#062a4d 100%)", orb: "radial-gradient(circle,#ffffff 0%,#e0f7ff 70%,#9fe3ff 100%)", glow: "#aeeaff", city: "#04182e", accent: "#38d4ff", spark: "#ffffff" },
+      soul:   { nama: "Soul Society", kanji: "死神", g: "linear-gradient(to top,#3b1d5e,#1a1040 45%,#050510 100%)", orb: "radial-gradient(circle,#fff6dc 0%,#fff1d0 70%,#ffe2a0 100%)", glow: "#fff1d0", city: "#000000", accent: "#a855f7", spark: "#e0c8ff" },
+      bankai: { nama: "BANKAI!", kanji: "卍解", g: "linear-gradient(to top,#ff7b3d,#7a0b1b 45%,#2b0008 100%)", orb: "radial-gradient(circle,#fffbe0 0%,#ffe9b0 60%,#ffd400 100%)", glow: "#ffd400", city: "#1a0004", accent: "#ffd400", spark: "#ffe28a" }
+    };
+    const urutan = Object.keys(tema);
+    // tema latar tiap bulan (Januari ... Desember)
+    const TEMA_BULAN = ["es", "es", "sakura", "sakura", "senja", "senja", "soul", "bankai", "malam", "malam", "soul", "es"];
+
+    const kota = `<svg class="city" viewBox="0 0 1200 300" preserveAspectRatio="xMidYMax slice" fill="CITYCOLOR">
+      <rect x="0" y="270" width="1200" height="30"/>
+      <path d="M90 270 V190 H130 V270 Z"/><path d="M70 195 Q110 185 150 195 L135 170 H85 Z"/><path d="M85 170 Q110 160 135 170 L125 150 H95 Z"/><path d="M95 150 L110 125 L125 150 Z"/>
+      <path d="M200 270 V215 H420 V270 Z"/><path d="M180 220 Q310 195 440 220 L410 200 H210 Z"/>
+      <path d="M520 270 V160 H580 V270 Z"/><path d="M495 165 Q550 150 605 165 L585 135 H515 Z"/><path d="M512 135 Q550 120 588 135 L575 108 H525 Z"/><path d="M525 108 Q550 95 575 108 L562 82 H538 Z"/><path d="M540 82 L550 50 L560 82 Z"/>
+      <path d="M680 270 V220 H860 V270 Z"/><path d="M660 225 Q770 200 880 225 L850 205 H690 Z"/>
+      <path d="M930 270 V185 H980 V270 Z"/><path d="M910 190 Q955 178 1000 190 L985 165 H925 Z"/><path d="M925 165 Q955 152 985 165 L975 140 H935 Z"/><path d="M938 140 L955 112 L972 140 Z"/>
+      <path d="M1060 270 V225 H1200 V270 Z"/><path d="M1045 230 Q1130 208 1215 230 L1190 212 H1070 Z"/>
+    </svg>`;
+
+    const $ = id => document.getElementById(id);
+    const scene = $("scene");
+    const layers = {};
+    urutan.forEach(k => {
+      const t = tema[k];
+      const d = document.createElement("div");
+      d.className = "layer";
+      d.style.background = t.g;
+      d.innerHTML =
+        '<div class="kanji">' + t.kanji + '</div>' +
+        '<div class="orb" style="background:' + t.orb + ';box-shadow:0 0 40px ' + t.glow + ',0 0 110px ' + t.glow + '"></div>' +
+        kota.replace("CITYCOLOR", t.city);
+      scene.appendChild(d);
+      layers[k] = d;
+    });
+    const sparks = $("sparks");
+    for (let n = 0; n < 30; n++) {
+      const s = document.createElement("div");
+      s.className = "spark";
+      const size = 2 + Math.random() * 4;
+      s.style.width = s.style.height = size + "px";
+      s.style.left = Math.random() * 100 + "%";
+      s.style.animationDuration = (6 + Math.random() * 8) + "s";
+      s.style.animationDelay = (Math.random() * 10) + "s";
+      sparks.appendChild(s);
+    }
+    let aktif = "";
+    function gantiTema(k) {
+      if (k === aktif) return;
+      aktif = k;
+      const t = tema[k];
+      urutan.forEach(n => layers[n].classList.toggle("aktif", n === k));
+      document.documentElement.style.setProperty("--accent", t.accent);
+      document.documentElement.style.setProperty("--spark", t.spark);
+      $("lokasi").textContent = "// " + t.nama;
+    }
+
+    // ===== DATA KARAKTER =====
+    // g: golongan. s = Shinigami, m = Manusia, q = Quincy, e = Espada
+    const KAR = [
+      { n: "Ichigo Kurosaki", j: "黒崎一護", g: "s", jb: "Shinigami Pengganti", zn: "Zangetsu", kem: "Tebasan energi Getsuga Tenshou, dan wujud Bankai yang sangat cepat.", t: "bankai", w: "#ff6a00",
+        d: "Remaja SMA di Kota Karakura yang mendapat kekuatan Shinigami dari Rukia. Ia bertarung demi melindungi orang-orang yang ia sayangi, dan tumbuh jauh lebih kuat di setiap pertempuran." },
+      { n: "Rukia Kuchiki", j: "朽木ルキア", g: "s", jb: "Anggota Divisi 13", zn: "Sode no Shirayuki", kem: "Elemen es, memakai tarian-tarian es yang indah.", t: "es", w: "#7fdcff",
+        d: "Shinigami yang menyerahkan kekuatannya kepada Ichigo. Ia diadopsi keluarga bangsawan Kuchiki, dan zanpakutonya sering disebut sebagai yang paling indah." },
+      { n: "Renji Abarai", j: "阿散井恋次", g: "s", jb: "Wakil Kapten Divisi 6", zn: "Zabimaru", kem: "Pedang bersambung seperti ruas ular, dengan kepala ular dan babon.", t: "senja", w: "#e8504a",
+        d: "Teman masa kecil Rukia yang bekerja keras dari jalanan Rukongai sampai jadi wakil kapten. Keras kepala, berapi-api, dan pantang menyerah." },
+      { n: "Byakuya Kuchiki", j: "朽木白哉", g: "s", k: 1, jb: "Kapten Divisi 6", zn: "Senbonzakura", kem: "Bilah pedang pecah menjadi ribuan kelopak tajam yang bisa dikendalikan.", t: "sakura", w: "#ff8fba",
+        d: "Kepala keluarga Kuchiki yang tenang, formal, dan sangat memegang aturan. Gaya bertarungnya anggun, dengan hujan kelopak yang indah sekaligus mematikan." },
+      { n: "Kenpachi Zaraki", j: "更木剣八", g: "s", k: 1, jb: "Kapten Divisi 11", zn: "Nozarashi", kem: "Kekuatan mentah luar biasa. Ia hanya memakai sedikit sekali kendali reiatsu.", t: "bankai", w: "#ffb000",
+        d: "Kapten yang haus bertarung dengan lawan kuat. Ia tidak peduli aturan dan ingin merasakan pertarungan terbaik, jadi sengaja menyegel sebagian kekuatannya." },
+      { n: "Toshiro Hitsugaya", j: "日番谷冬獅郎", g: "s", k: 1, jb: "Kapten Divisi 10", zn: "Hyorinmaru", kem: "Zanpakuto es terkuat tipe air, dengan naga es raksasa.", t: "es", w: "#38d4ff",
+        d: "Kapten termuda yang jenius. Walau bertubuh kecil, ia serius, tegas, dan sangat melindungi teman masa kecilnya." },
+      { n: "Kisuke Urahara", j: "浦原喜助", g: "s", jb: "Mantan Kapten Divisi 12", zn: "Benihime", kem: "Tebasan merah yang mengubah serangan lawan, dan banyak penemuan cerdas.", t: "senja", w: "#c8d44a",
+        d: "Pemilik toko di Karakura yang tampak santai tetapi sangat cerdas. Ia juga pernah memimpin lembaga penelitian Soul Society dan melatih Ichigo." },
+      { n: "Yoruichi Shihoin", j: "四楓院夜一", g: "s", jb: "Mantan Kapten Divisi 2", zn: "Shunko (teknik)", kem: "Shunpo tercepat. Bisa berubah wujud menjadi kucing hitam.", t: "soul", w: "#b57aff",
+        d: "Bangsawan Shihoin yang dijuluki Dewi Kilat. Gesit dan jahil, ia menjadi guru bertarung tangan kosong bagi Ichigo." },
+      { n: "Sosuke Aizen", j: "藍染惣右介", g: "s", jb: "Mantan Kapten Divisi 5", zn: "Kyoka Suigetsu", kem: "Hipnosis sempurna yang membuat lawan salah melihat segalanya.", t: "soul", w: "#a98cff",
+        d: "Tampak ramah dan lembut, padahal merancang pengkhianatan besar terhadap Soul Society. Dia dikenal sebagai musuh utama dalam cerita awal Bleach." },
+      { n: "Gin Ichimaru", j: "市丸ギン", g: "s", jb: "Mantan Kapten Divisi 3", zn: "Shinso", kem: "Pedang yang memanjang sangat cepat dan menusuk dari jauh.", t: "malam", w: "#9fb5d9",
+        d: "Selalu tersenyum lebar dan sulit ditebak. Tujuan sebenarnya baru terlihat jelas di akhir ceritanya." },
+      { n: "Kaname Tosen", j: "東仙要", g: "s", jb: "Mantan Kapten Divisi 9", zn: "Suzumushi", kem: "Menciptakan suara yang membuat lawan kehilangan arah dan indra.", t: "soul", w: "#58c46b",
+        d: "Kapten yang tak bisa melihat dan sangat menjunjung keadilan, tetapi memilih jalan yang membawanya menjauhi Soul Society." },
+      { n: "Genryusai Yamamoto", j: "山本元柳斎重國", g: "s", k: 1, jb: "Kapten Jenderal Divisi 1", zn: "Ryujin Jakka", kem: "Api terkuat di Soul Society yang membakar segala sesuatu.", t: "bankai", w: "#ff4a1a",
+        d: "Pemimpin Gotei 13 yang sudah memimpin ribuan tahun. Tegas, disegani, dan sangat berpengalaman dalam perang." },
+      { n: "Soi Fon", j: "砕蜂", g: "s", k: 1, jb: "Kapten Divisi 2", zn: "Suzumebachi", kem: "Tusukan yang meninggalkan tanda, dan serangan kedua bisa mematikan.", t: "soul", w: "#e5c13a",
+        d: "Kapten Divisi 2 sekaligus pemimpin pasukan rahasia. Sangat setia, disiplin, dan mengagumi Yoruichi." },
+      { n: "Retsu Unohana", j: "卯ノ花烈", g: "s", k: 1, jb: "Kapten Divisi 4", zn: "Minazuki", kem: "Ahli penyembuhan dan pemimpin pasukan medis Soul Society.", t: "sakura", w: "#d9a0c8",
+        d: "Kapten pasukan medis yang lembut dan tenang. Di balik sikap lembutnya, ia menyimpan kemampuan bertarung yang sangat tinggi." },
+      { n: "Mayuri Kurotsuchi", j: "涅マユリ", g: "s", k: 1, jb: "Kapten Divisi 12", zn: "Ashisogi Jizo", kem: "Racun dan eksperimen aneh, seluruh tubuhnya hasil rekayasa.", t: "soul", w: "#e6d94a",
+        d: "Ilmuwan yang memimpin lembaga penelitian Soul Society. Aneh, licik, dan penuh rasa ingin tahu ilmiah." },
+      { n: "Shunsui Kyoraku", j: "京楽春水", g: "s", k: 1, jb: "Kapten Divisi 8", zn: "Katen Kyokotsu", kem: "Mengubah permainan anak-anak menjadi jurus bertarung.", t: "sakura", w: "#ff9ec4",
+        d: "Kapten santai yang suka tidur dan minum, tetapi menyembunyikan kekuatan besar. Sahabat lama Ukitake." },
+      { n: "Jushiro Ukitake", j: "浮竹十四郎", g: "s", k: 1, jb: "Kapten Divisi 13", zn: "Sogyo no Kotowari", kem: "Pantulan dua pedang yang membalikkan serangan sihir ke lawan.", t: "es", w: "#cfe8ff",
+        d: "Kapten baik hati yang sakit-sakitan tetapi sangat dihormati bawahannya. Selalu mendahulukan anak buahnya." },
+      { n: "Sajin Komamura", j: "狛村左陣", g: "s", k: 1, jb: "Kapten Divisi 7", zn: "Kokujo Tengen Myoo", kem: "Memunculkan raksasa dan bergerak bersama bayangannya.", t: "senja", w: "#d9822b",
+        d: "Kapten bertubuh serigala. Ia jujur, setia, dan memegang teguh keadilan." },
+      { n: "Rangiku Matsumoto", j: "松本乱菊", g: "s", jb: "Wakil Kapten Divisi 10", zn: "Haineko", kem: "Bilah berubah menjadi abu yang bisa dikendalikan ke segala arah.", t: "senja", w: "#ff9a5a",
+        d: "Wakil kapten yang ceria dan suka bersenang-senang, tetapi sangat peduli pada teman-temannya." },
+      { n: "Ikkaku Madarame", j: "斑目一角", g: "s", jb: "Perwira Divisi 11", zn: "Hozukimaru", kem: "Tongkat bercabang tiga yang menjadi tombak bermata tajam.", t: "bankai", w: "#ffcf3a",
+        d: "Petarung yang bangga dengan kepala botaknya dan cinta bertarung. Ia setia kepada kaptennya." },
+      { n: "Yumichika Ayasegawa", j: "綾瀬川弓親", g: "s", jb: "Perwira Divisi 11", zn: "Fujikujaku", kem: "Pedang bunga dan tumbuhan yang menyedot tenaga lawan.", t: "sakura", w: "#e07ae0",
+        d: "Petarung yang sangat peduli pada keindahan. Ia menyembunyikan kekuatan zanpakutonya dari rekan-rekannya." },
+      { n: "Isshin Kurosaki", j: "黒崎一心", g: "s", jb: "Mantan Kapten Divisi 10", zn: "Engetsu", kem: "Api dalam bentuk tebasan besar, setara kemampuan seorang kapten.", t: "bankai", w: "#ff7b3d",
+        d: "Ayah Ichigo yang tampak konyol dan berisik, padahal menyimpan rahasia besar tentang masa lalunya sebagai Shinigami." },
+      { n: "Orihime Inoue", j: "井上織姫", g: "m", jb: "Manusia dengan kekuatan spiritual", zn: "Shun Shun Rikka", kem: "Enam peri kecil yang bisa menyembuhkan dan melindungi.", t: "sakura", w: "#ffb3d1",
+        d: "Teman sekelas Ichigo yang lembut dan baik hati. Ia memilih ikut bertarung demi menolong teman-temannya." },
+      { n: "Uryu Ishida", j: "石田雨竜", g: "q", jb: "Quincy", zn: "Ginrei Kojaku (busur)", kem: "Busur dari reishi dan panah cahaya berkecepatan tinggi.", t: "es", w: "#6fb7ff",
+        d: "Quincy terakhir di Karakura yang pandai menjahit. Gengsinya tinggi, namun ia setia pada temannya." },
+      { n: "Yasutora Sado (Chad)", j: "茶渡泰虎", g: "m", jb: "Manusia dengan kekuatan spiritual", zn: "Brazo Derecha de Gigante", kem: "Lengan kanan raksasa dengan pukulan sangat kuat.", t: "senja", w: "#e0a050",
+        d: "Teman Ichigo yang bertubuh besar dan pendiam. Ia memilih bertarung untuk melindungi orang yang berharga baginya." },
+      { n: "Grimmjow Jaegerjaquez", j: "グリムジョー・ジャガージャック", g: "e", jb: "Espada ke-6", zn: "Pantera", kem: "Cero biru dan kecepatan seperti macan. Haus pertarungan.", t: "es", w: "#3ac8ff",
+        d: "Espada yang brutal dan suka bertarung. Ia terus berambisi mengalahkan Ichigo." },
+      { n: "Ulquiorra Cifer", j: "ウルキオラ・シファー", g: "e", jb: "Espada ke-4", zn: "Murcielago", kem: "Cero Oscuras yang berwarna hitam, dengan sayap seperti kelelawar.", t: "soul", w: "#7ae0a8",
+        d: "Espada yang dingin dan sangat tenang. Ia selalu mencari tahu arti dari 'hati'." },
+      { n: "Coyote Starrk", j: "コヨーテ・スターク", g: "e", jb: "Espada ke-1", zn: "Los Lobos", kem: "Pistol Cero yang menembakkan puluhan bola cahaya.", t: "malam", w: "#9fc0ff",
+        d: "Espada terkuat yang pemalas dan sering tidur. Ia hanya ingin hidup tenang dan tidak sendirian." },
+      { n: "Tier Harribel", j: "ティア・ハリベル", g: "e", jb: "Espada ke-3", zn: "Tiburon", kem: "Kekuatan air dan ombak yang dahsyat.", t: "malam", w: "#4da6ff",
+        d: "Espada wanita yang tenang dan berwibawa. Ia memimpin pengikutnya dengan penuh kepedulian." },
+      { n: "Nelliel Tu Odelschwanck", j: "ネリエル・トゥ・オーデルシュヴァンク", g: "e", jb: "Mantan Espada ke-3", zn: "Gamuza", kem: "Tanduk kijang dan serangan Lanzador Verde yang sangat kuat.", t: "senja", w: "#7dd88a",
+        d: "Mantan Espada yang lembut dan baik hati. Ia kehilangan ingatan, lalu muncul dalam wujud anak kecil bernama Nel." },
+      { n: "Yhwach", j: "ユーハバッハ", g: "q", jb: "Raja Quincy", zn: "Kekuatan bangsa Quincy", kem: "Menyerap dan membagikan kekuatan. Ia punya pasukan elit Sternritter.", t: "bankai", w: "#f0e6a0",
+        d: "Penguasa kerajaan Quincy yang kembali untuk menyerang Soul Society. Dia adalah musuh utama dalam arc Perang Seribu Tahun." }
+    ];
+    const GOL = { s: "Shinigami", m: "Manusia", q: "Quincy", e: "Espada" };
+    const FILTER = [
+      { id: "semua", nama: "Semua" },
+      { id: "kapten", nama: "Kapten" },
+      { id: "s", nama: "Shinigami" },
+      { id: "mq", nama: "Manusia & Quincy" },
+      { id: "e", nama: "Espada" },
+      { id: "fav", nama: "★ Favorit" }
+    ];
+
+    // ===== FAVORIT (tersimpan di browser) =====
+    const KUNCI = "galeriBleach";
+    let fav = new Set();
+    try { fav = new Set(JSON.parse(localStorage.getItem(KUNCI) || "[]")); } catch (e) { fav = new Set(); }
+    function simpan() { try { localStorage.setItem(KUNCI, JSON.stringify([...fav])); } catch (e) {} }
+
+    // ===== GAMBAR (opsional) =====
+    // Taruh gambar di folder "gambar" dengan nama: nama-karakter.jpg (huruf kecil, spasi jadi strip).
+    // Contoh: gambar/ichigo-kurosaki.jpg. Format .jpg, .png, atau .webp. Kalau gambar tidak ada, kartu memakai huruf kanji.
+    const FOLDER = "gambar/";
+    const EKS = [".jpg", ".png", ".webp", ".jpeg"];
+    const slug = n => n.toLowerCase().replace(/\(.*?\)/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+    const cache = {};   // slug -> alamat gambar yang berhasil, atau "" kalau tidak ada
+    function cariGambar(k, ok) {
+      const sl = slug(k.n);
+      if (sl in cache) { ok(cache[sl]); return; }
+      let i = 0;
+      (function coba() {
+        if (i >= EKS.length) { cache[sl] = ""; ok(""); return; }
+        const im = new Image(), url = FOLDER + sl + EKS[i++];
+        im.onload = () => { cache[sl] = url; ok(url); };
+        im.onerror = coba;
+        im.src = url;
+      })();
+    }
+    function pasangGambar(el, k, tampil) {
+      cariGambar(k, url => {
+        if (!url || !el.isConnected) return;
+        const im = document.createElement("img");
+        im.src = url; im.alt = k.n; im.loading = "lazy";
+        el.textContent = ""; el.appendChild(im);
+        if (tampil) tampil();
+      });
+    }
+
+    let q = "", filter = "semua", daftar = KAR.slice(), idx = -1;
+
+    function cocok(k) {
+      if (filter === "kapten" && !k.k) return false;
+      if ((filter === "s" || filter === "e") && k.g !== filter) return false;
+      if (filter === "mq" && k.g !== "m" && k.g !== "q") return false;
+      if (filter === "fav" && !fav.has(k.n)) return false;
+      if (!q) return true;
+      const hay = (k.n + " " + k.zn + " " + k.jb + " " + k.j + " " + GOL[k.g]).toLowerCase();
+      return hay.indexOf(q) !== -1;
+    }
+
+    const elGaleri = $("galeri");
+    function gambar() {
+      daftar = KAR.filter(cocok);
+      $("hitung").textContent = daftar.length + " dari " + KAR.length + " karakter";
+      elGaleri.innerHTML = "";
+      if (!daftar.length) {
+        const p = document.createElement("p");
+        p.className = "kosong";
+        p.textContent = filter === "fav" && !q ? "Belum ada favorit. Klik ☆ pada kartu untuk menambahkan." : "Tidak ada karakter yang cocok.";
+        elGaleri.appendChild(p);
+        return;
+      }
+      daftar.forEach((k, i) => {
+        const c = document.createElement("div");
+        c.className = "kar";
+        c.style.setProperty("--w", k.w);
+        c.tabIndex = 0;
+        c.setAttribute("role", "button");
+        c.setAttribute("aria-label", "Lihat detail " + k.n);
+        c.innerHTML = '<div class="ava"></div><div class="nm"></div><div class="jp"></div><div class="jb"></div><div class="zn"></div>';
+        const ava = c.querySelector(".ava");
+        ava.textContent = k.j.charAt(0);
+        pasangGambar(ava, k);
+        c.querySelector(".nm").textContent = k.n;
+        c.querySelector(".jp").textContent = k.j;
+        c.querySelector(".jb").textContent = k.jb;
+        c.querySelector(".zn").textContent = "⚔ " + k.zn;
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "bintang" + (fav.has(k.n) ? " on" : "");
+        b.textContent = fav.has(k.n) ? "★" : "☆";
+        b.setAttribute("aria-label", "Favorit " + k.n);
+        b.addEventListener("click", e => { e.stopPropagation(); ubahFav(k.n); });
+        c.appendChild(b);
+        c.addEventListener("click", () => buka(i));
+        c.addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target === c) { e.preventDefault(); buka(i); } });
+        c.addEventListener("mouseenter", () => gantiTema(k.t));
+        elGaleri.appendChild(c);
+      });
+    }
+    function ubahFav(nama) {
+      if (fav.has(nama)) fav.delete(nama); else fav.add(nama);
+      simpan();
+      const bukaIdx = idx, bukaModal = $("modal").classList.contains("buka");
+      gambar();
+      if (bukaModal) { idx = Math.min(bukaIdx, daftar.length - 1); isiModal(); }
+    }
+
+    // ===== FILTER =====
+    const elChips = $("chips");
+    FILTER.forEach(f => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn chip" + (f.id === filter ? " on" : "");
+      b.textContent = f.nama;
+      b.addEventListener("click", () => {
+        filter = f.id;
+        [...elChips.children].forEach((x, n) => x.classList.toggle("on", FILTER[n].id === filter));
+        gambar();
+      });
+      elChips.appendChild(b);
+    });
+    $("cari").addEventListener("input", e => { q = e.target.value.trim().toLowerCase(); gambar(); });
+
+    // ===== DETAIL =====
+    const modal = $("modal");
+    function isiModal() {
+      const k = daftar[idx];
+      if (!k) { tutup(); return; }
+      $("box").style.setProperty("--w", k.w);
+      $("mBesar").textContent = k.j.charAt(0);
+      const ft = $("mFoto"); ft.textContent = ""; ft.classList.remove("ada");
+      const sl = slug(k.n);
+      cariGambar(k, url => { if (url && daftar[idx] === k) { const im = document.createElement("img"); im.src = url; im.alt = k.n; ft.appendChild(im); ft.classList.add("ada"); } });
+      $("mNama").textContent = k.n;
+      $("mJp").textContent = k.j;
+      $("mJb").textContent = k.jb + (k.k ? " · Kapten" : "");
+      const info = $("mInfo");
+      info.innerHTML = "";
+      [["Golongan", GOL[k.g]], ["Zanpakuto", k.zn], ["Kemampuan", k.kem]].forEach(r => {
+        const b = document.createElement("b"); b.textContent = r[0];
+        const s = document.createElement("span"); s.textContent = r[1];
+        info.appendChild(b); info.appendChild(s);
+      });
+      $("mDesk").textContent = k.d;
+      const on = fav.has(k.n);
+      $("bFav").classList.toggle("on", on);
+      $("bFav").textContent = on ? "★ Favorit" : "☆ Favorit";
+      gantiTema(k.t);
+    }
+    let terakhir = null;
+    function buka(i) { idx = i; terakhir = document.activeElement; modal.classList.add("buka"); isiModal(); $("bTutup").focus(); }
+    function tutup() {
+      modal.classList.remove("buka");
+      gantiTema("senja");
+      if (terakhir && document.body.contains(terakhir)) { try { terakhir.focus(); } catch (e) {} }
+    }
+    function geser(d) { if (!daftar.length) return; idx = (idx + d + daftar.length) % daftar.length; isiModal(); }
+    $("bTutup").addEventListener("click", tutup);
+    modal.addEventListener("click", e => { if (e.target === modal) tutup(); });
+    $("bPrev").addEventListener("click", () => geser(-1));
+    $("bNext").addEventListener("click", () => geser(1));
+    $("bFav").addEventListener("click", () => { if (daftar[idx]) ubahFav(daftar[idx].n); });
+    $("bAcak").addEventListener("click", () => { if (daftar.length) buka(Math.floor(Math.random() * daftar.length)); });
+    document.addEventListener("keydown", e => {
+      if (!modal.classList.contains("buka")) return;
+      if (e.key === "Escape") tutup();
+      else if (e.key === "ArrowLeft") geser(-1);
+      else if (e.key === "ArrowRight") geser(1);
+    });
+
+    gantiTema("senja");
+    gambar();
+  </script>
+</body>
+</html>
